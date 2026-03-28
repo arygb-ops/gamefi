@@ -246,10 +246,10 @@ function renderRoundScreen() {
   var canEnterFounder = !GS.founder.active && round >= 8;
 
   var skipBtn = hasMarketTiming
-    ? '<button class="skip-perk-btn" onclick="activateMarketTiming()">\u26A1 Bazar Zamanlama: Bu Raundun M\u0259nfi T\u0259sirini Atla (1 istifad\u0259)</button>'
+    ? '<button class="skip-perk-btn" onclick="activateMarketTiming()">⚡ Bazar Zamanlama: Bu Raundun Mənfi Təsirini Atla (1 istifadə)</button>'
     : '';
   var founderBtn = canEnterFounder
-    ? '<button class="enter-founder-btn" onclick="enterFounderMode()">\u{1F680} Founder Rejiminə Daxil Ol</button>'
+    ? '<button class="enter-founder-btn" onclick="enterFounderMode()">🚀 Founder Rejiminə Daxil Ol</button>'
     : '';
   var founderPanel = GS.founder.active ? renderFounderPanel(GS.founder, GS) : '';
   var metricsPanel = GS.metrics ? renderMetricsPanel(GS.metrics, GS.capital, GS.initialCapital) : '';
@@ -258,9 +258,9 @@ function renderRoundScreen() {
     '<div class="game-logo">FinQuest</div>' +
     '<div class="header-right">' +
     '<div class="capital-badge">' + fmtCurrency(GS.capital) + '</div>' +
-    '<button class="header-btn" onclick="openSkillTree()">\u{1F511} Perkl\u0259r</button>' +
-    '<button class="header-btn" onclick="openQuests()">\u{1F4CB} Tap\u015f\u0131r\u0131qlar</button>' +
-    '<button class="header-btn" onclick="confirmReset()">\u21ba</button>' +
+    '<button class="header-btn" onclick="openSkillTree()">🔑 Perklər</button>' +
+    '<button class="header-btn" onclick="openQuests()">📋 Tapşırıqlar</button>' +
+    '<button class="header-btn" onclick="confirmReset()">↺</button>' +
     '</div></div>' +
     renderXPBar(GS.xp) +
     '<div class="phase-bar">' + renderPhaseBar(round) + '</div>' +
@@ -271,7 +271,7 @@ function renderRoundScreen() {
     metricsPanel +
     renderAllocationPanel(currentAlloc) +
     skipBtn +
-    '<button class="btn-primary" id="confirmBtn" onclick="confirmRound()">\u2705 T\u0259sdiql\u0259 \u2014 Raund ' + round + '</button>';
+    '<button class="btn-primary" id="confirmBtn" onclick="confirmRound()">✅ Təsdiqlə — Raund ' + round + '</button>';
 
   document.getElementById('app').innerHTML = html;
   setupSliders();
@@ -334,14 +334,13 @@ function updateExpectedReturn() {
   var low = expected - 0.05;
   var high = expected + 0.05;
   var sign = expected >= 0 ? '+' : '';
-  el.textContent = 'G\u00f6zl\u0259nil\u0259n G\u0259lir: ' + fmtPct(low) + ' ~ ' + fmtPct(high) + ' (t\u0259xmini: ' + sign + (expected * 100).toFixed(1) + '%)';
-  el.style.color = expected >= 0 ? 'var(--green)' : 'var(--red)';
+  el.textContent = 'Gözlənilən Gəlir: ' + fmtPct(low) + ' ~ ' + fmtPct(high) + ' (təxmini: ' + sign + (expected * 100).toFixed(1) + '%)';  el.style.color = expected >= 0 ? 'var(--green)' : 'var(--red)';
 }
 
 function confirmRound() {
   var sum = currentAlloc.crypto + currentAlloc.stocks + currentAlloc.deposits;
   if (Math.abs(sum - 100) > 1) {
-    alert('Portfolio b\u00f6lg\u00fcs\u00fc 100% olmal\u0131d\u0131r!');
+    alert('Portfolio bölgüsü 100% olmalıdır!');
     return;
   }
   var alloc = {
@@ -363,21 +362,21 @@ function renderResultScreen() {
   var questResult = lr.questResult;
 
   var questNotifs = questResult.newlyCompleted.map(function(q) {
-    return '<div class="notif quest-notif">\u{1F4CB} Tap\u015f\u0131r\u0131q tamamland\u0131: <strong>' + q.title + '</strong> (+' + q.reward.xp + ' XP)</div>';
+    return '<div class="notif quest-notif">📋 Tapşırıq tamamlandı: <strong>' + q.title + '</strong> (+' + q.reward.xp + ' XP)</div>';
   }).join('');
 
   var nextRound = GS.currentRound;
   var isGameOver = GS.gameOver;
   var nextBtn = isGameOver
-    ? '<button class="btn-primary" onclick="showFinalDashboard()">\u{1F3C6} N\u0259tic\u0259l\u0259r\u0259 Bax</button>'
-    : '<button class="btn-primary" onclick="proceedToNextRound()">\u27A1\uFE0F N\u00f6vb\u0259ti Raund (' + nextRound + ')</button>';
+    ? '<button class="btn-primary" onclick="showFinalDashboard()">🏆 Nəticələrə Bax</button>'
+    : '<button class="btn-primary" onclick="proceedToNextRound()">➡️ Növbəti Raund (' + nextRound + ')</button>';
 
   var html = '<div class="game-header">' +
     '<div class="game-logo">FinQuest</div>' +
     '<div class="header-right">' +
     '<div class="capital-badge">' + fmtCurrency(GS.capital) + '</div>' +
-    '<button class="header-btn" onclick="openSkillTree()">\u{1F511} Perkl\u0259r</button>' +
-    '<button class="header-btn" onclick="openQuests()">\u{1F4CB} Tap\u015f\u0131r\u0131qlar</button>' +
+    '<button class="header-btn" onclick="openSkillTree()">🔑 Perklər</button>' +
+    '<button class="header-btn" onclick="openQuests()">📋 Tapşırıqlar</button>' +
     '</div></div>' +
     renderXPBar(GS.xp) +
     renderRoundResult(result, newPerks, newAchievements) +
@@ -439,14 +438,14 @@ function activateMarketTiming() {
 }
 
 function openSkillTree() {
-  document.getElementById('modalTitle').textContent = '\u{1F511} Bacar\u0131q A\u011fac\u0131';
+  document.getElementById('modalTitle').textContent = '🔑 Bacarıq Ağacı';
   document.getElementById('modalBody').innerHTML = renderSkillTree(GS.xp, GS.unlockedPerks);
   document.getElementById('modal-overlay').classList.remove('hidden');
 }
 
 function openQuests() {
   var completed = loadQuestState();
-  document.getElementById('modalTitle').textContent = '\u{1F4CB} G\u00fcnd\u0259lik Tap\u015f\u0131r\u0131qlar';
+  document.getElementById('modalTitle').textContent = '📋 Gündəlik Tapşırıqlar';
   document.getElementById('modalBody').innerHTML = renderQuests(completed);
   document.getElementById('modal-overlay').classList.remove('hidden');
 }
@@ -456,7 +455,7 @@ function closeModal() {
 }
 
 function confirmReset() {
-  if (confirm('Oyunu s\u0131f\u0131rlamaq ist\u0259yirsiniz? B\u00fct\u00fcn t\u0259r\u0259qqi silin\u0259c\u0259k.')) {
+  if (confirm('Oyunu sıfırlamaq istəyirsiniz? Bütün tərəqqi silinəcək.')) {
     GS = resetGameState();
     currentAlloc = {crypto: 34, stocks: 33, deposits: 33};
     render();

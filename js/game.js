@@ -3,6 +3,7 @@
 const INITIAL_CAPITAL = 10000;
 const TRANSACTION_FEE_NORMAL = 0.005; // 0.5%
 const TRANSACTION_FEE_REDUCED = 0.001; // 0.1% with lower_fees perk
+const TAX_SHIELD_BONUS = 0.025;       // +2.5% bonus on gains from Tax Shield perk
 
 // Initialize a fresh game state
 function initGameState() {
@@ -89,7 +90,7 @@ function processRound(gameState, allocation) {
 
   // Apply tax_shield perk: bonus on gains
   if (gameState.unlockedPerks.includes('tax_shield') && portfolioReturn > 0) {
-    portfolioReturn += 0.025;
+    portfolioReturn += TAX_SHIELD_BONUS;
   }
 
   // Transaction fee

@@ -59,7 +59,7 @@ const FOUNDER_DECISIONS = [
         label: 'IPO',
         desc: '50% ehtimal: 8x; 50% ehtimal: 0.5x',
         effect: (f, gs) => {
-          const rng = seededRandom(42 + gs.currentRound);
+          const rng = seededRandom(BASE_SEED + gs.currentRound);
           const lucky = rng() > 0.5;
           gs.capital *= lucky ? 8 : 0.5;
           f.exitPath = 'ipo';

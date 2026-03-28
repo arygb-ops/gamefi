@@ -410,7 +410,7 @@ function drawFinalChart(capitalHistory) {
     ctx.fillStyle = '#64748b';
     ctx.font = '11px sans-serif';
     ctx.textAlign = 'right';
-    ctx.fillText('\u20bc' + Math.round(val).toLocaleString(), pad.left - 6, y + 4);
+    ctx.fillText('₼' + Math.round(val).toLocaleString(), pad.left - 6, y + 4);
   }
 
   // X labels
@@ -420,7 +420,7 @@ function drawFinalChart(capitalHistory) {
   const labelStep = Math.ceil(capitalHistory.length / 8);
   capitalHistory.forEach((_, i) => {
     if (i % labelStep !== 0 && i !== capitalHistory.length - 1) return;
-    const label = i === 0 ? 'Ba\u015flan\u011f\u0131c' : 'R' + i;
+    const label = i === 0 ? 'Başlanğıc' : 'R' + i;
     ctx.fillText(label, xOf(i), H - pad.bottom + 16);
   });
 

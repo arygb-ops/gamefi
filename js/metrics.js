@@ -1,5 +1,10 @@
 // Financial metrics calculations
 
+// Base seed for the LCG PRNG. Seed 42 was chosen as the canonical
+// starting point; adding roundNumber ensures each round has a unique
+// but fully deterministic sequence of pseudo-random values.
+const BASE_SEED = 42;
+
 // Seeded PRNG - Linear Congruential Generator
 function seededRandom(seed) {
   let s = seed;
@@ -11,7 +16,7 @@ function seededRandom(seed) {
 
 // Get base asset returns for a round (deterministic)
 function getBaseReturns(roundNumber) {
-  const rng = seededRandom(42 + roundNumber);
+  const rng = seededRandom(BASE_SEED + roundNumber);
   const r1 = rng() * 2 - 1;
   const r2 = rng() * 2 - 1;
   const r3 = rng() * 2 - 1;
