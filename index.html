@@ -3,926 +3,479 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>FinSim — Maliyyə Simulyatoru</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<title>FinQuest — Maliyyə Simulyatoru</title>
+<!-- Chart.js is not loaded from CDN; drawFinalChart uses native Canvas API -->
+<script src="js/events.js"></script>
+<script src="js/perks.js"></script>
+<script src="js/quests.js"></script>
+<script src="js/achievements.js"></script>
+<script src="js/metrics.js"></script>
+<script src="js/founder.js"></script>
+<script src="js/game.js"></script>
+<script src="js/ui.js"></script>
 <style>
-*{margin:0;padding:0;box-sizing:border-box}
-:root{
-  --bg:#05090f;
-  --s1:#0b1120;
-  --s2:#101828;
-  --s3:#162035;
-  --amber:#f59e0b;
-  --amber2:rgba(245,158,11,0.18);
-  --amber3:rgba(245,158,11,0.08);
-  --teal:#2dd4bf;
-  --teal2:rgba(45,212,191,0.15);
-  --red:#f87171;
-  --red2:rgba(248,113,113,0.13);
-  --blue:#60a5fa;
-  --blue2:rgba(96,165,250,0.13);
-  --green:#4ade80;
-  --green2:rgba(74,222,128,0.13);
-  --text:#e2e8f0;
-  --muted:#64748b;
-  --muted2:#94a3b8;
-  --border:rgba(255,255,255,0.07);
-  --border2:rgba(255,255,255,0.12);
+
+:root {
+  --bg: #0f172a;
+  --surface: #1e293b;
+  --surface2: #263245;
+  --border: #334155;
+  --text: #f1f5f9;
+  --text-muted: #94a3b8;
+  --red: #ef4444;
+  --green: #22c55e;
+  --amber: #f59e0b;
+  --blue: #3b82f6;
+  --teal: #14b8a6;
+  --purple: #a855f7;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow: 0 4px 24px rgba(0,0,0,0.4);
 }
-body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
-body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(245,158,11,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(245,158,11,0.025) 1px,transparent 1px);background-size:48px 48px;pointer-events:none;z-index:0}
-body::after{content:'';position:fixed;top:-40%;right:-20%;width:600px;height:600px;background:radial-gradient(circle,rgba(245,158,11,0.06) 0%,transparent 70%);pointer-events:none;z-index:0}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,-apple-system,sans-serif;min-height:100vh;font-size:15px;line-height:1.6;}
+#app{max-width:860px;margin:0 auto;padding:0 16px 80px;}
+.game-header{display:flex;align-items:center;justify-content:space-between;padding:16px 0 12px;border-bottom:1px solid var(--border);margin-bottom:20px;flex-wrap:wrap;gap:10px;}
+.game-logo{font-size:22px;font-weight:800;background:linear-gradient(135deg,var(--amber),var(--teal));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:-0.5px;}
+.header-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.capital-badge{background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:6px 14px;font-weight:700;font-size:16px;color:var(--amber);}
+.header-btn{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text-muted);padding:6px 12px;font-size:13px;cursor:pointer;transition:all 0.2s;}
+.header-btn:hover{border-color:var(--amber);color:var(--amber);}
+.xp-bar-wrap{margin-bottom:16px;}
+.xp-bar-label{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-muted);margin-bottom:5px;}
+.xp-icon{color:var(--amber);}
+.xp-next{margin-left:auto;font-size:12px;color:var(--text-muted);}
+.xp-bar-track{height:6px;background:var(--surface2);border-radius:99px;overflow:hidden;}
+.xp-bar-fill{height:100%;background:linear-gradient(90deg,var(--amber),var(--teal));border-radius:99px;transition:width 0.5s ease;}
+.phase-bar{display:flex;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px 16px;margin-bottom:16px;overflow-x:auto;}
+.phase-step{display:flex;align-items:center;flex-shrink:0;}
+.phase-step-inner{text-align:center;padding:0 8px;}
+.phase-step-num{font-size:11px;color:var(--text-muted);}
+.phase-step-title{font-size:13px;font-weight:600;color:var(--text-muted);}
+.phase-step.active .phase-step-title,.phase-step.active .phase-step-num{color:var(--amber);}
+.phase-step.done .phase-step-title,.phase-step.done .phase-step-num{color:var(--green);}
+.phase-connector{color:var(--border);font-size:18px;padding:0 2px;}
+.event-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:14px;}
+.event-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px;}
+.event-round-label{font-size:12px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:2px;}
+.event-title{font-size:20px;font-weight:700;}
+.arc-badge{font-size:12px;padding:3px 10px;border-radius:20px;white-space:nowrap;font-weight:600;flex-shrink:0;}
+.event-desc{color:var(--text-muted);font-size:14px;line-height:1.7;}
+.next-event-hint{margin-top:10px;font-size:13px;color:var(--teal);background:rgba(20,184,166,0.08);border:1px solid rgba(20,184,166,0.2);border-radius:var(--radius-sm);padding:6px 10px;}
+.eco-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px;}
+@media(max-width:600px){.eco-grid{grid-template-columns:repeat(2,1fr);}}
+.eco-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;text-align:center;}
+.eco-card.green{border-color:rgba(34,197,94,0.3);}
+.eco-card.red{border-color:rgba(239,68,68,0.3);}
+.eco-card.amber{border-color:rgba(245,158,11,0.3);}
+.eco-card.blue{border-color:rgba(59,130,246,0.3);}
+.eco-card.teal{border-color:rgba(20,184,166,0.3);}
+.eco-label{font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:4px;}
+.eco-val{font-size:18px;font-weight:700;}
+.eco-card.green .eco-val{color:var(--green);}
+.eco-card.red .eco-val{color:var(--red);}
+.eco-card.amber .eco-val{color:var(--amber);}
+.eco-card.blue .eco-val{color:var(--blue);}
+.eco-card.teal .eco-val{color:var(--teal);}
+.alloc-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:14px;}
+.alloc-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.alloc-title{font-size:16px;font-weight:700;}
+.alloc-sum{font-size:14px;color:var(--text-muted);}
+.alloc-sum.error{color:var(--red);font-weight:700;}
+.alloc-sliders{display:flex;flex-direction:column;gap:14px;}
+.slider-row{display:flex;flex-direction:column;gap:6px;}
+.slider-label-row{display:flex;align-items:center;gap:8px;font-size:14px;}
+.risk-badge{font-size:11px;padding:2px 8px;border-radius:20px;font-weight:600;}
+.risk-high{background:rgba(239,68,68,0.15);color:var(--red);}
+.risk-mid{background:rgba(245,158,11,0.15);color:var(--amber);}
+.risk-low{background:rgba(34,197,94,0.15);color:var(--green);}
+.slider-val{margin-left:auto;font-weight:700;font-size:16px;min-width:44px;text-align:right;}
+.asset-slider{-webkit-appearance:none;appearance:none;width:100%;height:8px;border-radius:99px;background:var(--surface2);outline:none;cursor:pointer;}
+.asset-slider::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:var(--slider-color,var(--amber));cursor:pointer;border:2px solid var(--bg);box-shadow:0 0 0 2px var(--slider-color,var(--amber));}
+.asset-slider::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--slider-color,var(--amber));cursor:pointer;border:2px solid var(--bg);}
+.expected-return{margin-top:14px;padding:10px 14px;background:var(--surface2);border-radius:var(--radius-sm);font-size:13px;color:var(--text-muted);border:1px solid var(--border);}
+.btn-primary{width:100%;padding:14px;background:linear-gradient(135deg,var(--amber),#d97706);border:none;border-radius:var(--radius);color:#0f172a;font-size:16px;font-weight:700;cursor:pointer;transition:all 0.2s;margin-top:6px;}
+.btn-primary:hover{opacity:0.9;transform:translateY(-1px);}
+.btn-primary:disabled{opacity:0.4;cursor:not-allowed;transform:none;}
+.btn-secondary{width:100%;padding:12px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);font-size:15px;font-weight:600;cursor:pointer;transition:all 0.2s;margin-top:6px;}
+.btn-secondary:hover{border-color:var(--amber);color:var(--amber);}
+.metrics-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:14px;overflow:hidden;}
+.metrics-header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;cursor:pointer;font-weight:600;font-size:14px;}
+.metrics-header:hover{background:var(--surface2);}
+.metrics-body{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border);border-top:1px solid var(--border);}
+@media(max-width:500px){.metrics-body{grid-template-columns:repeat(2,1fr);}}
+.metrics-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border);}
+@media(max-width:500px){.metrics-grid{grid-template-columns:repeat(2,1fr);}}
+.metric-item{background:var(--surface);padding:12px 14px;}
+.metric-label{font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:4px;}
+.metric-val{font-size:18px;font-weight:700;}
+.pos{color:var(--green);}
+.neg{color:var(--red);}
+.round-result{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:14px;}
+.result-win{border-color:rgba(34,197,94,0.4);}
+.result-loss{border-color:rgba(239,68,68,0.4);}
+.result-icon{font-size:36px;text-align:center;margin-bottom:8px;}
+.result-main{text-align:center;margin-bottom:16px;}
+.result-title{font-size:22px;font-weight:800;margin-bottom:4px;}
+.result-val{font-size:28px;font-weight:900;}
+.result-breakdown{border-top:1px solid var(--border);padding-top:14px;margin-bottom:14px;}
+.rb-row{display:flex;justify-content:space-between;padding:5px 0;font-size:14px;}
+.rb-row span:first-child{color:var(--text-muted);}
+.result-asset-returns{background:var(--surface2);border-radius:var(--radius-sm);padding:12px;margin-bottom:14px;}
+.rar-title{font-size:12px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px;}
+.rar-row{display:flex;justify-content:space-between;font-size:14px;padding:3px 0;}
+.notif{padding:8px 12px;border-radius:var(--radius-sm);font-size:13px;margin-top:8px;}
+.perk-notif{background:rgba(168,85,247,0.1);border:1px solid rgba(168,85,247,0.3);color:var(--purple);}
+.ach-notif{background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);color:var(--amber);}
+.quest-notif{background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.3);color:var(--green);}
+.founder-panel{background:var(--surface);border:1px solid rgba(20,184,166,0.3);border-radius:var(--radius);padding:18px;margin-bottom:14px;}
+.founder-header{font-size:16px;font-weight:700;color:var(--teal);margin-bottom:14px;}
+.founder-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:14px;}
+.founder-stat{display:flex;flex-direction:column;background:var(--surface2);padding:10px;border-radius:var(--radius-sm);gap:2px;}
+.founder-stat span{font-size:11px;color:var(--text-muted);}
+.founder-stat strong{font-size:15px;}
+.founder-decision{border-top:1px solid var(--border);padding-top:14px;}
+.founder-decision-title{font-size:15px;font-weight:700;margin-bottom:4px;}
+.founder-decision-desc{font-size:13px;color:var(--text-muted);margin-bottom:12px;}
+.founder-options{display:flex;gap:10px;flex-wrap:wrap;}
+.founder-opt-btn{flex:1;min-width:140px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;color:var(--text);cursor:pointer;text-align:left;transition:all 0.2s;}
+.founder-opt-btn:hover{border-color:var(--teal);background:rgba(20,184,166,0.08);}
+.founder-opt-label{font-weight:600;font-size:14px;margin-bottom:4px;}
+.founder-opt-desc{font-size:12px;color:var(--text-muted);}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px;}
+.modal-overlay.hidden{display:none;}
+.modal-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);width:100%;max-width:560px;max-height:80vh;overflow-y:auto;box-shadow:var(--shadow);}
+.modal-header{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--border);font-size:17px;font-weight:700;position:sticky;top:0;background:var(--surface);z-index:1;}
+.modal-close{background:none;border:none;color:var(--text-muted);font-size:18px;cursor:pointer;padding:4px;}
+.modal-close:hover{color:var(--text);}
+#modalBody{padding:16px 18px;}
+.skill-tree{display:flex;flex-direction:column;gap:12px;}
+.skill-xp-display{font-size:18px;font-weight:700;color:var(--amber);margin-bottom:4px;}
+.perk-item{display:flex;gap:12px;padding:12px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface2);}
+.perk-item.unlocked{border-color:rgba(168,85,247,0.4);background:rgba(168,85,247,0.06);}
+.perk-item.locked{opacity:0.6;}
+.perk-icon{font-size:20px;flex-shrink:0;}
+.perk-name{font-size:14px;font-weight:700;margin-bottom:2px;}
+.perk-desc{font-size:13px;color:var(--text-muted);margin-bottom:4px;}
+.perk-xp{font-size:12px;color:var(--amber);}
+.quests-list{display:flex;flex-direction:column;gap:10px;}
+.quest-item{display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface2);}
+.quest-item.done{border-color:rgba(34,197,94,0.3);background:rgba(34,197,94,0.05);}
+.quest-status{font-size:20px;flex-shrink:0;}
+.quest-title{font-size:14px;font-weight:700;margin-bottom:2px;}
+.quest-desc{font-size:13px;color:var(--text-muted);margin-bottom:4px;}
+.quest-reward{font-size:12px;color:var(--amber);}
+.final-dashboard{padding:20px 0;}
+.section-header{margin-bottom:24px;}
+.section-eyebrow{font-size:12px;color:var(--teal);text-transform:uppercase;letter-spacing:0.1em;font-weight:700;margin-bottom:4px;}
+.section-title{font-size:28px;font-weight:900;}
+.final-iq-block{border:2px solid;border-radius:var(--radius);padding:24px;text-align:center;margin-bottom:20px;background:var(--surface);}
+.final-iq-score{font-size:72px;font-weight:900;line-height:1;margin-bottom:8px;}
+.final-iq-label{font-size:16px;color:var(--text-muted);margin-bottom:6px;}
+.final-tier{font-size:20px;font-weight:700;}
+.cert-badge{display:inline-block;margin-top:10px;padding:4px 14px;background:rgba(20,184,166,0.1);border:1px solid rgba(20,184,166,0.3);border-radius:20px;color:var(--teal);font-size:13px;font-weight:600;}
+.discount-code{margin-top:10px;font-size:14px;color:var(--amber);}
+.final-capital{text-align:center;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:20px;}
+.fc-label{font-size:12px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:4px;}
+.fc-val{font-size:40px;font-weight:900;color:var(--amber);margin-bottom:4px;}
+.fc-roi{font-size:16px;font-weight:600;}
+.final-metrics{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:20px;}
+.final-metrics h3{margin-bottom:14px;font-size:16px;}
+.final-metrics .metrics-grid{background:var(--border);gap:1px;border-radius:var(--radius-sm);overflow:hidden;}
+.final-metrics .metric-item{background:var(--surface2);}
+.achievements-section{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:20px;}
+.achievements-section h3{margin-bottom:14px;font-size:16px;}
+.badges-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+@media(max-width:500px){.badges-grid{grid-template-columns:repeat(3,1fr);}}
+.badge-item{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);text-align:center;cursor:default;}
+.badge-item.locked-badge{opacity:0.35;filter:grayscale(1);}
+.badge-icon{font-size:24px;}
+.badge-name{font-size:11px;font-weight:600;color:var(--text-muted);}
+.chart-section{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:20px;}
+.chart-section h3{margin-bottom:14px;font-size:16px;}
+.btn-restart{background:linear-gradient(135deg,var(--teal),#0d9488);color:#fff;}
+.skip-perk-btn{width:100%;padding:10px;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);border-radius:var(--radius-sm);color:var(--amber);font-size:14px;font-weight:600;cursor:pointer;margin-bottom:8px;transition:all 0.2s;}
+.skip-perk-btn:hover{background:rgba(245,158,11,0.2);}
+.enter-founder-btn{width:100%;padding:12px;background:rgba(20,184,166,0.1);border:1px solid rgba(20,184,166,0.3);border-radius:var(--radius);color:var(--teal);font-size:14px;font-weight:600;cursor:pointer;margin-bottom:10px;transition:all 0.2s;}
+.enter-founder-btn:hover{background:rgba(20,184,166,0.2);}
+.loading{text-align:center;padding:60px;color:var(--text-muted);}
 
-/* LAYOUT */
-#app{position:relative;z-index:1;max-width:900px;margin:0 auto;padding:24px 20px 60px}
-
-/* HEADER */
-.hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:32px;padding-bottom:20px;border-bottom:1px solid var(--border)}
-.logo{display:flex;align-items:center;gap:10px}
-.logo-mark{width:36px;height:36px;background:var(--amber);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;color:#000;letter-spacing:-1px}
-.logo-text{font-size:20px;font-weight:700;letter-spacing:-0.5px}
-.logo-text span{color:var(--amber)}
-.badge{font-size:10px;padding:3px 8px;border-radius:4px;background:var(--amber2);color:var(--amber);font-weight:600;letter-spacing:1px}
-.capital-display{text-align:right}
-.capital-label{font-size:11px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:2px}
-.capital-val{font-size:22px;font-weight:700;color:var(--amber);font-variant-numeric:tabular-nums;letter-spacing:-0.5px}
-.capital-change{font-size:12px;margin-top:2px}
-.pos{color:var(--green)}.neg{color:var(--red)}.neutral{color:var(--muted2)}
-
-/* PHASE BAR */
-.phase-bar{display:flex;gap:8px;margin-bottom:32px}
-.phase-step{flex:1;position:relative}
-.phase-step-inner{padding:12px 14px;border-radius:10px;border:1px solid var(--border);background:var(--s1);cursor:default;transition:all 0.3s}
-.phase-step.active .phase-step-inner{border-color:var(--amber);background:var(--amber3)}
-.phase-step.done .phase-step-inner{border-color:rgba(74,222,128,0.3);background:rgba(74,222,128,0.05)}
-.phase-step-num{font-size:10px;font-weight:700;color:var(--muted);letter-spacing:1px;margin-bottom:4px}
-.phase-step.active .phase-step-num{color:var(--amber)}
-.phase-step.done .phase-step-num{color:var(--green)}
-.phase-step-title{font-size:12px;font-weight:600;color:var(--muted2)}
-.phase-step.active .phase-step-title{color:var(--text)}
-.phase-connector{position:absolute;right:-4px;top:50%;transform:translateY(-50%);z-index:1;font-size:10px;color:var(--muted)}
-
-/* SECTION */
-.section{animation:fadeUp 0.4s ease forwards}
-@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
-.section-header{margin-bottom:24px}
-.section-eyebrow{font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--amber);margin-bottom:8px}
-.section-title{font-size:24px;font-weight:700;letter-spacing:-0.5px;line-height:1.3;margin-bottom:8px}
-.section-desc{font-size:14px;color:var(--muted2);line-height:1.7}
-
-/* ECONOMY STATUS CARDS */
-.eco-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:28px}
-.eco-card{background:var(--s1);border:1px solid var(--border);border-radius:10px;padding:14px;position:relative;overflow:hidden}
-.eco-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:currentColor;opacity:0.4}
-.eco-card.green{color:var(--green)}
-.eco-card.amber{color:var(--amber)}
-.eco-card.blue{color:var(--blue)}
-.eco-card.teal{color:var(--teal)}
-.eco-label{font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px}
-.eco-val{font-size:20px;font-weight:700}
-.eco-sub{font-size:11px;margin-top:3px;opacity:0.8}
-
-/* OPTION CARDS */
-.options-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:24px}
-.option-card{background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:20px;cursor:pointer;transition:all 0.2s;position:relative;overflow:hidden}
-.option-card:hover{border-color:var(--border2);background:var(--s2);transform:translateY(-2px)}
-.option-card.selected{border-color:var(--amber);background:var(--amber3)}
-.option-card.locked{pointer-events:none;opacity:0.5}
-.option-risk{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:700;letter-spacing:1px;padding:4px 8px;border-radius:4px;margin-bottom:12px}
-.risk-low{background:var(--green2);color:var(--green)}
-.risk-mid{background:var(--amber2);color:var(--amber)}
-.risk-high{background:var(--red2);color:var(--red)}
-.option-icon{font-size:28px;margin-bottom:10px;display:block}
-.option-title{font-size:16px;font-weight:700;margin-bottom:3px}
-.option-sub{font-size:11px;color:var(--amber);font-weight:600;margin-bottom:10px}
-.option-desc{font-size:12px;color:var(--muted2);line-height:1.6;margin-bottom:14px}
-.option-stats{display:flex;flex-direction:column;gap:6px;padding-top:12px;border-top:1px solid var(--border)}
-.stat-row{display:flex;justify-content:space-between;align-items:center;font-size:12px}
-.stat-key{color:var(--muted)}
-.stat-val{font-weight:600}
-.confirm-btn{width:100%;margin-top:16px;padding:12px;border-radius:8px;border:none;background:var(--amber);color:#000;font-weight:700;font-size:14px;cursor:pointer;transition:all 0.15s;display:none}
-.confirm-btn:hover{background:#fbbf24;transform:scale(1.01)}
-.confirm-btn.visible{display:block}
-
-/* SHOCK PANEL */
-.shock-panel{background:var(--red2);border:1px solid rgba(248,113,113,0.3);border-radius:14px;padding:24px;margin-bottom:24px;position:relative;overflow:hidden}
-.shock-panel::before{content:'';position:absolute;top:-30px;right:-30px;width:120px;height:120px;background:var(--red);opacity:0.07;border-radius:50%}
-.shock-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(248,113,113,0.2);color:var(--red);font-size:11px;font-weight:700;letter-spacing:1px;padding:4px 10px;border-radius:4px;margin-bottom:12px}
-.shock-dot{width:7px;height:7px;background:var(--red);border-radius:50%;animation:pulse 1s infinite}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
-.shock-title{font-size:20px;font-weight:700;margin-bottom:6px}
-.shock-desc{font-size:13px;color:var(--muted2);line-height:1.65}
-.shock-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}
-.shock-metric{background:rgba(0,0,0,0.3);border-radius:8px;padding:12px}
-.shock-metric-label{font-size:10px;color:var(--muted);letter-spacing:1px;margin-bottom:4px}
-.shock-metric-val{font-size:18px;font-weight:700;color:var(--red)}
-
-/* RESULT CARD */
-.result-card{background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:16px}
-.result-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
-.result-title{font-size:14px;font-weight:700}
-.result-badge{font-size:11px;padding:4px 10px;border-radius:4px;font-weight:600}
-.result-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-.result-item{background:var(--s2);border-radius:8px;padding:12px}
-.result-item-label{font-size:10px;color:var(--muted);letter-spacing:1px;margin-bottom:5px}
-.result-item-val{font-size:18px;font-weight:700}
-.timeline{border-left:2px solid var(--border);padding-left:20px;margin:16px 0}
-.timeline-item{position:relative;padding-bottom:16px;font-size:13px;color:var(--muted2);line-height:1.6}
-.timeline-item::before{content:'';position:absolute;left:-25px;top:5px;width:8px;height:8px;border-radius:50%;background:var(--amber);border:2px solid var(--bg)}
-
-/* ANALYSIS */
-.analysis-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px}
-.profile-card{background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:20px}
-.profile-title{font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:16px}
-.profile-name{font-size:22px;font-weight:700;color:var(--amber);margin-bottom:8px}
-.score-bar{height:6px;background:var(--s3);border-radius:3px;margin-bottom:8px;overflow:hidden}
-.score-fill{height:100%;border-radius:3px;transition:width 1s ease}
-.score-row{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px}
-.ai-panel{background:var(--s1);border:1px solid var(--border2);border-radius:12px;padding:20px;grid-column:1/-1}
-.ai-label{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;letter-spacing:1px;color:var(--teal);margin-bottom:14px}
-.ai-dot{width:8px;height:8px;background:var(--teal);border-radius:50%}
-.ai-content{font-size:14px;color:var(--muted2);line-height:1.75;white-space:pre-wrap}
-.ai-loading{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px}
-.spinner{width:16px;height:16px;border:2px solid var(--border2);border-top-color:var(--teal);border-radius:50%;animation:spin 0.7s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
-
-/* CHART */
-.chart-wrap{background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:16px}
-.chart-title{font-size:13px;font-weight:600;color:var(--muted2);margin-bottom:16px}
-.chart-area{position:relative;height:200px}
-
-/* DECISION LOG */
-.dec-log{background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:24px}
-.dec-log-title{font-size:11px;font-weight:700;letter-spacing:1px;color:var(--muted);text-transform:uppercase;margin-bottom:12px}
-.dec-item{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)}
-.dec-item:last-child{border-bottom:none;padding-bottom:0}
-.dec-phase{width:24px;height:24px;border-radius:6px;background:var(--amber2);color:var(--amber);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
-.dec-body{flex:1}
-.dec-action{font-size:13px;font-weight:600;margin-bottom:2px}
-.dec-detail{font-size:11px;color:var(--muted)}
-.dec-outcome{font-size:13px;font-weight:700;margin-left:auto;white-space:nowrap;padding-left:12px}
-
-/* NAV BUTTONS */
-.nav-row{display:flex;gap:12px;margin-top:8px}
-.btn-primary{padding:12px 28px;border-radius:8px;border:none;background:var(--amber);color:#000;font-weight:700;font-size:14px;cursor:pointer;transition:all 0.15s}
-.btn-primary:hover{background:#fbbf24}
-.btn-secondary{padding:12px 24px;border-radius:8px;border:1px solid var(--border2);background:transparent;color:var(--text);font-size:14px;cursor:pointer;transition:all 0.15s}
-.btn-secondary:hover{background:var(--s2)}
-.btn-primary:disabled{opacity:0.4;cursor:not-allowed}
-
-/* OPPORTUNITY CARD */
-.opp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:24px}
-.opp-card{background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:18px;cursor:pointer;transition:all 0.2s}
-.opp-card:hover{border-color:var(--border2);background:var(--s2);transform:translateY(-2px)}
-.opp-card.selected{border-color:var(--teal);background:var(--teal2)}
-.opp-icon{font-size:26px;margin-bottom:10px}
-.opp-title{font-size:15px;font-weight:700;margin-bottom:4px}
-.opp-sub{font-size:11px;color:var(--teal);font-weight:600;margin-bottom:8px}
-.opp-desc{font-size:12px;color:var(--muted2);line-height:1.6}
-.opp-return{margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:13px}
-
-/* HIDDEN */
-.hidden{display:none!important}
-
-/* RESPONSIVE */
-@media(max-width:640px){
-  .eco-grid{grid-template-columns:repeat(2,1fr)}
-  .options-grid,.opp-grid{grid-template-columns:1fr}
-  .phase-bar{gap:4px}
-  .phase-step-title{display:none}
-  .analysis-grid{grid-template-columns:1fr}
-}
 </style>
 </head>
 <body>
-<div id="app">
 
-  <!-- HEADER -->
-  <div class="hdr">
-    <div class="logo">
-      <div class="logo-mark">FS</div>
-      <div>
-        <div class="logo-text">Fin<span>Sim</span></div>
-        <div class="badge">MVP · TEKNOFEST 2026</div>
-      </div>
+<div id="app"><div class="loading">Yüklənir...</div></div>
+<div id="modal-overlay" class="modal-overlay hidden" onclick="closeModal()">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <span id="modalTitle">Modal</span>
+      <button class="modal-close" onclick="closeModal()">✕</button>
     </div>
-    <div class="capital-display">
-      <div class="capital-label">Virtual Kapital</div>
-      <div class="capital-val" id="capital-display">₼10,000</div>
-      <div class="capital-change" id="capital-change"></div>
-    </div>
+    <div id="modalBody"></div>
   </div>
-
-  <!-- PHASE BAR -->
-  <div class="phase-bar">
-    <div class="phase-step active" id="ps-1">
-      <div class="phase-step-inner">
-        <div class="phase-step-num">MƏRHƏLƏ 01</div>
-        <div class="phase-step-title">İlk İnvestisiya</div>
-      </div>
-    </div>
-    <div class="phase-step" id="ps-2">
-      <div class="phase-step-inner">
-        <div class="phase-step-num">MƏRHƏLƏ 02</div>
-        <div class="phase-step-title">Bazar Şoku</div>
-      </div>
-    </div>
-    <div class="phase-step" id="ps-3">
-      <div class="phase-step-inner">
-        <div class="phase-step-num">MƏRHƏLƏ 03</div>
-        <div class="phase-step-title">Yeni Fürsət</div>
-      </div>
-    </div>
-    <div class="phase-step" id="ps-4">
-      <div class="phase-step-inner">
-        <div class="phase-step-num">MƏRHƏLƏ 04</div>
-        <div class="phase-step-title">Analiz</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- PHASE 1 -->
-  <div class="section" id="phase-1">
-    <div class="section-header">
-      <div class="section-eyebrow">Mərhələ 01 — Stabil İqtisadiyyat</div>
-      <div class="section-title">Virtual kapitalla ilk investisiya qərarını ver</div>
-      <div class="section-desc">2024-cü il. Azərbaycan iqtisadiyyatı sabit artım göstərir. Sənin əlindəki ₼10,000 virtual kapital var. Gəlirliliyini maksimallaşdırmaq üçün investisiya strategiyasını seç.</div>
-    </div>
-
-    <!-- Economy status -->
-    <div class="eco-grid">
-      <div class="eco-card green">
-        <div class="eco-label">İqtisadi Artım</div>
-        <div class="eco-val">+3.4%</div>
-        <div class="eco-sub">GDP, il/il</div>
-      </div>
-      <div class="eco-card amber">
-        <div class="eco-label">İnflyasiya</div>
-        <div class="eco-val">8.2%</div>
-        <div class="eco-sub">İllik</div>
-      </div>
-      <div class="eco-card blue">
-        <div class="eco-label">Depozit Faizi</div>
-        <div class="eco-val">10.5%</div>
-        <div class="eco-sub">Bank ortalama</div>
-      </div>
-      <div class="eco-card teal">
-        <div class="eco-label">Neft Qiyməti</div>
-        <div class="eco-val">$84</div>
-        <div class="eco-sub">Brent, sabit</div>
-      </div>
-    </div>
-
-    <div class="options-grid">
-      <!-- Option A -->
-      <div class="option-card" id="opt-1a" onclick="selectP1('A')">
-        <div class="option-risk risk-low">AŞAĞI RİSK</div>
-        <span class="option-icon">🏦</span>
-        <div class="option-title">Konservativ</div>
-        <div class="option-sub">Sabit Depozit</div>
-        <div class="option-desc">Bütün kapitalı bank depozitinə yatır. Sabit, proqnozlaşdırıla bilən gəlir. İnflyasiyadan bir qədər yüksəkdir.</div>
-        <div class="option-stats">
-          <div class="stat-row"><span class="stat-key">Gözlənilən gəlir</span><span class="stat-val pos">+₼400</span></div>
-          <div class="stat-row"><span class="stat-key">Risk səviyyəsi</span><span class="stat-val" style="color:var(--green)">Aşağı</span></div>
-          <div class="stat-row"><span class="stat-key">Müddət</span><span class="stat-val">6 ay</span></div>
-        </div>
-      </div>
-      <!-- Option B -->
-      <div class="option-card" id="opt-1b" onclick="selectP1('B')">
-        <div class="option-risk risk-mid">ORTA RİSK</div>
-        <span class="option-icon">📊</span>
-        <div class="option-title">Balanslaşdırılmış</div>
-        <div class="option-sub">Fond + Depozit</div>
-        <div class="option-desc">50% kapitalı fond bazarına, 50% depozitə yatır. Diversifikasiya ilə risk azaldılır, gəlir artırılır.</div>
-        <div class="option-stats">
-          <div class="stat-row"><span class="stat-key">Gözlənilən gəlir</span><span class="stat-val pos">+₼900</span></div>
-          <div class="stat-row"><span class="stat-key">Risk səviyyəsi</span><span class="stat-val" style="color:var(--amber)">Orta</span></div>
-          <div class="stat-row"><span class="stat-key">Müddət</span><span class="stat-val">6 ay</span></div>
-        </div>
-      </div>
-      <!-- Option C -->
-      <div class="option-card" id="opt-1c" onclick="selectP1('C')">
-        <div class="option-risk risk-high">YÜKSƏK RİSK</div>
-        <span class="option-icon">🚀</span>
-        <div class="option-title">Aqressiv</div>
-        <div class="option-sub">Kripto + Fond</div>
-        <div class="option-desc">80% kapitalı kripto/fond bazarına yatır. Yüksək potensial gəlir, eyni zamanda böyük itkinin mümkünlüyü.</div>
-        <div class="option-stats">
-          <div class="stat-row"><span class="stat-key">Gözlənilən gəlir</span><span class="stat-val pos">+₼2,200</span></div>
-          <div class="stat-row"><span class="stat-key">Risk səviyyəsi</span><span class="stat-val" style="color:var(--red)">Yüksək</span></div>
-          <div class="stat-row"><span class="stat-key">Müddət</span><span class="stat-val">6 ay</span></div>
-        </div>
-      </div>
-    </div>
-
-    <button class="btn-primary" id="btn-p1" disabled onclick="confirmP1()">Qərarı Təsdiqlə →</button>
-
-    <!-- Result panel (hidden initially) -->
-    <div class="result-card hidden" id="result-1" style="margin-top:24px">
-      <div class="result-header">
-        <div class="result-title">6 Ay Sonra — Nəticə</div>
-        <div class="result-badge" id="r1-badge"></div>
-      </div>
-      <div class="result-grid">
-        <div class="result-item">
-          <div class="result-item-label">BAŞLANĞIC KAPİTAL</div>
-          <div class="result-item-val">₼10,000</div>
-        </div>
-        <div class="result-item">
-          <div class="result-item-label">YEKİN KAPITAL</div>
-          <div class="result-item-val pos" id="r1-final"></div>
-        </div>
-        <div class="result-item">
-          <div class="result-item-label">XALIS QAZANC</div>
-          <div class="result-item-val" id="r1-gain"></div>
-        </div>
-        <div class="result-item">
-          <div class="result-item-label">GƏLİRLİLİK</div>
-          <div class="result-item-val" id="r1-pct"></div>
-        </div>
-      </div>
-      <div class="timeline" style="margin-top:16px">
-        <div class="timeline-item" id="r1-comment"></div>
-      </div>
-      <div class="nav-row">
-        <button class="btn-primary" onclick="goPhase(2)">Mərhələ 2-yə Keç →</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- PHASE 2 -->
-  <div class="section hidden" id="phase-2">
-    <div class="section-header">
-      <div class="section-eyebrow">Mərhələ 02 — Gözlənilməz Hadisə</div>
-      <div class="section-title">Bazar şoku — Qərar ver!</div>
-      <div class="section-desc">Yanvar 2025. Gözlənilməz hadisə bütün bazarı alt-üst edir. Sənin portfelinə təsir var. Ağıllı addım atmaq üçün 60 saniyən var.</div>
-    </div>
-
-    <div class="shock-panel">
-      <div class="shock-badge"><div class="shock-dot"></div>BREAKING NEWS</div>
-      <div class="shock-title">Neft qiyməti kəskin düşdü — AZN üzərində təzyiq artır</div>
-      <div class="shock-desc">Beynəlxalq bazarda Brent neftinin qiyməti $84-dən $61-ə düşüb — bu, son 3 ilin ən kəskin geriləməsidir. Azərbaycan dövlət büdcəsi əhəmiyyətli gəlir itkisi ilə üzləşir. Fond bazarları 12% itirdi, kripto isə 28% geri çəkildi. Analitiklər daha dərin düzəlişi istisna etmir.</div>
-      <div class="shock-metrics">
-        <div class="shock-metric">
-          <div class="shock-metric-label">BRENT NV</div>
-          <div class="shock-metric-val">-27.4%</div>
-        </div>
-        <div class="shock-metric">
-          <div class="shock-metric-label">FOND BAZARI</div>
-          <div class="shock-metric-val">-12.1%</div>
-        </div>
-        <div class="shock-metric">
-          <div class="shock-metric-label">KRİPTO</div>
-          <div class="shock-metric-val">-28.6%</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="section-desc" style="margin-bottom:16px;font-weight:600;color:var(--text)">Sənin qərarın:</div>
-    <div class="options-grid">
-      <div class="option-card" id="opt-2a" onclick="selectP2('A')">
-        <div class="option-risk risk-low">MÜHAFIZƏKAR</div>
-        <span class="option-icon">🛑</span>
-        <div class="option-title">Zərəri Kəs</div>
-        <div class="option-sub">Riskli aktivləri sat</div>
-        <div class="option-desc">Fond/kripto mövqelərini bağla, kapitalı nağda çevir. Daha dərin itkidən qorun.</div>
-        <div class="option-stats">
-          <div class="stat-row"><span class="stat-key">Bazar itkisi</span><span class="stat-val neg">Azaldılır</span></div>
-          <div class="stat-row"><span class="stat-key">Sonrakı potensial</span><span class="stat-val" style="color:var(--muted)">Məhdud</span></div>
-        </div>
-      </div>
-      <div class="option-card" id="opt-2b" onclick="selectP2('B')">
-        <div class="option-risk risk-mid">SƏBR ET</div>
-        <span class="option-icon">⏸️</span>
-        <div class="option-title">Mövqeni Saxla</div>
-        <div class="option-sub">Bazar bərpasını gözlə</div>
-        <div class="option-desc">Hər şeyi olduğu kimi saxla. Tarixi məlumatlar belə şokların çox vaxt müvəqqəti olduğunu göstərir.</div>
-        <div class="option-stats">
-          <div class="stat-row"><span class="stat-key">Qısamüddətli</span><span class="stat-val neg">İtki mümkün</span></div>
-          <div class="stat-row"><span class="stat-key">Uzunmüddətli</span><span class="stat-val pos">Bərpa ehtimalı</span></div>
-        </div>
-      </div>
-      <div class="option-card" id="opt-2c" onclick="selectP2('C')">
-        <div class="option-risk risk-high">KONTR-İNTUİTİV</div>
-        <span class="option-icon">🎯</span>
-        <div class="option-title">Əlavə Al</div>
-        <div class="option-sub">Enmiş qiymətdən alış</div>
-        <div class="option-desc">Kapitalın 30%-ni enmiş aktivlərə əlavə yatır. Böyük risk, böyük bərpa potensialı.</div>
-        <div class="option-stats">
-          <div class="stat-row"><span class="stat-key">Qısamüddətli</span><span class="stat-val neg">Yüksək risk</span></div>
-          <div class="stat-row"><span class="stat-key">Uzunmüddətli</span><span class="stat-val pos">Max. potensial</span></div>
-        </div>
-      </div>
-    </div>
-
-    <button class="btn-primary" id="btn-p2" disabled onclick="confirmP2()">Qərarı Təsdiqlə →</button>
-
-    <div class="result-card hidden" id="result-2" style="margin-top:24px">
-      <div class="result-header">
-        <div class="result-title">Şok Sonrası — 3 Ay Nəticə</div>
-        <div class="result-badge" id="r2-badge"></div>
-      </div>
-      <div class="result-grid">
-        <div class="result-item">
-          <div class="result-item-label">ŞOK ÖNCƏSİ KAPİTAL</div>
-          <div class="result-item-val" id="r2-before"></div>
-        </div>
-        <div class="result-item">
-          <div class="result-item-label">ŞOK SONRASI KAPİTAL</div>
-          <div class="result-item-val" id="r2-after"></div>
-        </div>
-        <div class="result-item">
-          <div class="result-item-label">DEĞİŞİM</div>
-          <div class="result-item-val" id="r2-delta"></div>
-        </div>
-        <div class="result-item">
-          <div class="result-item-label">QƏRARİN TƏSİRİ</div>
-          <div class="result-item-val" id="r2-impact"></div>
-        </div>
-      </div>
-      <div class="timeline" style="margin-top:16px">
-        <div class="timeline-item" id="r2-comment"></div>
-      </div>
-      <div class="nav-row">
-        <button class="btn-primary" onclick="goPhase(3)">Mərhələ 3-ə Keç →</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- PHASE 3 -->
-  <div class="section hidden" id="phase-3">
-    <div class="section-header">
-      <div class="section-eyebrow">Mərhələ 03 — Bazar Bərpası</div>
-      <div class="section-title">Yeni fürsət — strategiyanı yenilə</div>
-      <div class="section-desc">Aprel 2025. Bazar stabilləşib. Neft $72-yə qayıtdı. Analitiklər artım siqnalları görür. Əlindəki kapital ilə yeni fürsəti dəyərləndir.</div>
-    </div>
-
-    <div class="eco-grid">
-      <div class="eco-card green">
-        <div class="eco-label">Bazar Əhval-ruhiyyəsi</div>
-        <div class="eco-val">Bullish</div>
-        <div class="eco-sub">Analitik konsensus</div>
-      </div>
-      <div class="eco-card blue">
-        <div class="eco-label">Neft Qiyməti</div>
-        <div class="eco-val">$72</div>
-        <div class="eco-sub">Bərpa fazasında</div>
-      </div>
-      <div class="eco-card teal">
-        <div class="eco-label">Fond Bərpası</div>
-        <div class="eco-val">+8.4%</div>
-        <div class="eco-sub">Son 30 gün</div>
-      </div>
-      <div class="eco-card amber">
-        <div class="eco-label">Qızıl</div>
-        <div class="eco-val">+14%</div>
-        <div class="eco-sub">Safe haven tələbi</div>
-      </div>
-    </div>
-
-    <div class="section-desc" style="margin-bottom:16px;font-weight:600;color:var(--text)">Hansı fürsəti dəyərləndirərsən?</div>
-    <div class="opp-grid">
-      <div class="opp-card" id="opt-3a" onclick="selectP3('A')">
-        <div class="opp-icon">🏠</div>
-        <div class="opp-title">Daşınmaz Əmlak</div>
-        <div class="opp-sub">Sabit, Uzunmüddətli</div>
-        <div class="opp-desc">Əldə olan kapitalın 70%-ni mənzil kreditinə ilkin ödəniş kimi yatır. Stabil, uzunmüddətli dəyər artımı.</div>
-        <div class="opp-return">
-          <div class="stat-row"><span class="stat-key">Gözlənilən artım</span><span class="stat-val pos">+12-18%</span></div>
-        </div>
-      </div>
-      <div class="opp-card" id="opt-3b" onclick="selectP3('B')">
-        <div class="opp-icon">💡</div>
-        <div class="opp-title">Startup Investisiyası</div>
-        <div class="opp-sub">Yüksək Risk/Reward</div>
-        <div class="opp-desc">Yerli texnologiya startupuna angel investor kimi gir. Ya 3x qayıt ya da kapitalın 60%-ni itir.</div>
-        <div class="opp-return">
-          <div class="stat-row"><span class="stat-key">Gözlənilən artım</span><span class="stat-val pos">+200%</span></div>
-        </div>
-      </div>
-      <div class="opp-card" id="opt-3c" onclick="selectP3('C')">
-        <div class="opp-icon">🥇</div>
-        <div class="opp-title">Qızıl & Əmtəə</div>
-        <div class="opp-sub">Təhlükəsiz Liman</div>
-        <div class="opp-desc">Kapitalın 50%-ni qızıl və əmtəəyə yatır. Şok dövründə dəyər qazanan aktiv sinfinin qoruması.</div>
-        <div class="opp-return">
-          <div class="stat-row"><span class="stat-key">Gözlənilən artım</span><span class="stat-val pos">+14-22%</span></div>
-        </div>
-      </div>
-    </div>
-
-    <button class="btn-primary" id="btn-p3" disabled onclick="confirmP3()">Qərarı Təsdiqlə →</button>
-
-    <div class="result-card hidden" id="result-3" style="margin-top:24px">
-      <div class="result-header">
-        <div class="result-title">6 Ay Sonra — Yekun Portfel</div>
-        <div class="result-badge" id="r3-badge"></div>
-      </div>
-      <div class="result-grid">
-        <div class="result-item">
-          <div class="result-item-label">BAŞLANĞIC</div>
-          <div class="result-item-val">₼10,000</div>
-        </div>
-        <div class="result-item">
-          <div class="result-item-label">YEKUN KAPITAL</div>
-          <div class="result-item-val pos" id="r3-final"></div>
-        </div>
-        <div class="result-item">
-          <div class="result-item-label">ÜMUMİ QAZANC</div>
-          <div class="result-item-val" id="r3-gain"></div>
-        </div>
-        <div class="result-item">
-          <div class="result-item-label">ÜMUMİ GƏLİRLİLİK</div>
-          <div class="result-item-val" id="r3-pct"></div>
-        </div>
-      </div>
-      <div class="nav-row" style="margin-top:16px">
-        <button class="btn-primary" onclick="goPhase(4)">Yekun Analiz →</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- PHASE 4 -->
-  <div class="section hidden" id="phase-4">
-    <div class="section-header">
-      <div class="section-eyebrow">Mərhələ 04 — AI Analiz</div>
-      <div class="section-title">Sənin maliyyə profilini kəşf et</div>
-      <div class="section-desc">Bütün qərarların analiz edildi. Platforma sənin risk profilini, davranış modelini müəyyən edir və fərdi tövsiyələr təqdim edir.</div>
-    </div>
-
-    <!-- Portfolio chart -->
-    <div class="chart-wrap">
-      <div class="chart-title">Kapital dinamikası — bütün mərhələlər</div>
-      <div class="chart-area"><canvas id="portfolioChart"></canvas></div>
-    </div>
-
-    <!-- Decision log -->
-    <div class="dec-log">
-      <div class="dec-log-title">Qərar Tarixçəsi</div>
-      <div id="dec-log-body"></div>
-    </div>
-
-    <!-- Analysis grid -->
-    <div class="analysis-grid">
-      <div class="profile-card">
-        <div class="profile-title">Risk Profili</div>
-        <div class="profile-name" id="risk-profile-name">—</div>
-        <div style="margin:12px 0">
-          <div class="score-row"><span>Risk İştahı</span><span id="s-risk"></span></div>
-          <div class="score-bar"><div class="score-fill" id="bar-risk" style="background:var(--amber);width:0"></div></div>
-          <div class="score-row" style="margin-top:8px"><span>Strateji Düşüncə</span><span id="s-strat"></span></div>
-          <div class="score-bar"><div class="score-fill" id="bar-strat" style="background:var(--teal);width:0"></div></div>
-          <div class="score-row" style="margin-top:8px"><span>Emosional Sabitlik</span><span id="s-emot"></span></div>
-          <div class="score-bar"><div class="score-fill" id="bar-emot" style="background:var(--blue);width:0"></div></div>
-        </div>
-      </div>
-      <div class="profile-card">
-        <div class="profile-title">Performans Xülasəsi</div>
-        <div style="display:flex;flex-direction:column;gap:10px;margin-top:8px" id="perf-summary"></div>
-      </div>
-      <div class="ai-panel">
-        <div class="ai-label"><div class="ai-dot"></div>AI — FİNSİM ANALİTİK MÜHƏRRİKİ</div>
-        <div id="ai-output">
-          <div class="ai-loading"><div class="spinner"></div>Maliyyə davranışın analiz edilir...</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="nav-row" style="margin-top:8px">
-      <button class="btn-primary" onclick="restartGame()">Yenidən Oyna →</button>
-      <button class="btn-secondary" onclick="shareResult()">Nəticəni Paylaş</button>
-    </div>
-  </div>
-
 </div>
 
+
 <script>
-const state = {
-  capital: 10000,
-  startCapital: 10000,
-  phase: 1,
-  p1choice: null,
-  p2choice: null,
-  p3choice: null,
-  history: [10000],
-  riskScore: 0,
-  decisions: []
-};
+var GS;
+var currentAlloc = {crypto:34, stocks:33, deposits:33};
 
-const P1_OUTCOMES = {
-  A: { gain: 400, comment: 'Depozit sabit gəlir verdi. İnflyasiyanı qabaqlayan 4% gəlirliliyə nail oldun. Mühafizəkar strategiya uğurla tamamlandı.' },
-  B: { gain: 900, comment: 'Diversifikasiya öz bəhrəsini verdi. Fond bazarının artımından faydalandın, depozit isə sabitliyi qorudu. Orta risk, yaxşı nəticə.' },
-  C: { gain: 2200, comment: 'Aqressiv strategiya böyük mükafat verdi! Kripto bazarı əlverişli idi. Lakin yüksək volatillik riski hər zaman mövcuddur.' }
-};
-
-const P2_OUTCOMES = {
-  A: { factor: -0.04, impact: 'Mühafizəkar', comment: 'Riskli aktivləri satmaq daha böyük itkidən qorudu. Bazar daha da düşdü — qərarın doğru idi. Lakin bərpa fazasından yararlanmadın.' },
-  B: { factor: -0.09, impact: 'Neytral', comment: 'Mövqeni saxladın. Qısamüddətli ağrı oldu, lakin uzunmüddətli bərpa potensialın qaldı. Emosional sabitliyin qiymətlidir.' },
-  C: { factor: 0.15, impact: 'Cəsarətli', comment: '"Buy the dip" strategiyası işlədi! Enmiş qiymətdən alış böyük bərpa gəliri gətirdi. Yüksək risk yüksək mükafatla ödəndi.' }
-};
-
-const P3_OUTCOMES = {
-  A: { gain: 0.15, comment: 'Daşınmaz əmlak sabit dəyər artımı göstərdi. Uzunmüddətli düşüncə tərzi güclü maliyyə bazası formalaşdırır.' },
-  B: { gain: 1.8, comment: 'Startup investisiyası böyük mükafat verdi! Angel investor qərarın simul. ortamında payoff etdi. Real dünyada bu qədər uğur nadirsə də, araşdırma əsaslı seçim əhəmiyyətlidir.' },
-  C: { gain: 0.18, comment: 'Qızıl şok sonrası mühitdə ideal "safe haven" aktiv oldu. Strateji fikir tərzi sənin güclü cəhətin.' }
-};
-
-function fmt(n) {
-  return '₼' + Math.abs(n).toLocaleString('az-AZ', {minimumFractionDigits:0,maximumFractionDigits:0});
-}
-function pct(n) {
-  const p = ((n-10000)/10000*100).toFixed(1);
-  return (n>=10000?'+':'')+p+'%';
+function init() {
+  GS = loadGameState() || initGameState();
+  if (GS.lastAllocation) currentAlloc = Object.assign({}, GS.lastAllocation);
+  render();
 }
 
-function updateCapital() {
-  document.getElementById('capital-display').textContent = fmt(state.capital);
-  const diff = state.capital - state.startCapital;
-  const el = document.getElementById('capital-change');
-  if(diff > 0) el.innerHTML = `<span class="pos">+${fmt(diff)} (${((diff/state.startCapital)*100).toFixed(1)}%)</span>`;
-  else if(diff < 0) el.innerHTML = `<span class="neg">${fmt(diff)} (${((diff/state.startCapital)*100).toFixed(1)}%)</span>`;
-  else el.innerHTML = '';
+function render() {
+  if (GS.gameOver) {
+    renderFinalScreen();
+  } else if (GS.showResult && GS.lastResult) {
+    renderResultScreen();
+  } else {
+    renderRoundScreen();
+  }
 }
 
-function selectP1(c) {
-  state.p1choice = c;
-  ['A','B','C'].forEach(x => {
-    document.getElementById('opt-1'+x.toLowerCase()).classList.toggle('selected', x===c);
-  });
-  document.getElementById('btn-p1').disabled = false;
+function renderRoundScreen() {
+  var round = GS.currentRound;
+  var event = EVENTS[round - 1];
+  if (!event) { renderFinalScreen(); return; }
+  var nextEvent = EVENTS[round];
+  var hasRiskAnalytics = GS.unlockedPerks.indexOf('risk_analytics') >= 0;
+  var hasMarketTiming = GS.unlockedPerks.indexOf('market_timing') >= 0 && !GS.skipNextNegative;
+  var canEnterFounder = !GS.founder.active && round >= 8;
+
+  var skipBtn = hasMarketTiming
+    ? '<button class="skip-perk-btn" onclick="activateMarketTiming()">⚡ Bazar Zamanlama: Bu Raundun Mənfi Təsirini Atla (1 istifadə)</button>'
+    : '';
+  var founderBtn = canEnterFounder
+    ? '<button class="enter-founder-btn" onclick="enterFounderMode()">🚀 Founder Rejiminə Daxil Ol</button>'
+    : '';
+  var founderPanel = GS.founder.active ? renderFounderPanel(GS.founder, GS) : '';
+  var metricsPanel = GS.metrics ? renderMetricsPanel(GS.metrics, GS.capital, GS.initialCapital) : '';
+
+  var html = '<div class="game-header">' +
+    '<div class="game-logo">FinQuest</div>' +
+    '<div class="header-right">' +
+    '<div class="capital-badge">' + fmtCurrency(GS.capital) + '</div>' +
+    '<button class="header-btn" onclick="openSkillTree()">🔑 Perklər</button>' +
+    '<button class="header-btn" onclick="openQuests()">📋 Tapşırıqlar</button>' +
+    '<button class="header-btn" onclick="confirmReset()">↺</button>' +
+    '</div></div>' +
+    renderXPBar(GS.xp) +
+    '<div class="phase-bar">' + renderPhaseBar(round) + '</div>' +
+    renderEventCard(event, nextEvent, hasRiskAnalytics) +
+    renderEcoGrid(event.indicators) +
+    founderPanel +
+    founderBtn +
+    metricsPanel +
+    renderAllocationPanel(currentAlloc) +
+    skipBtn +
+    '<button class="btn-primary" id="confirmBtn" onclick="confirmRound()">✅ Təsdiqlə — Raund ' + round + '</button>';
+
+  document.getElementById('app').innerHTML = html;
+  setupSliders();
+  updateExpectedReturn();
 }
 
-function confirmP1() {
-  const o = P1_OUTCOMES[state.p1choice];
-  state.capital += o.gain;
-  state.history.push(state.capital);
-  state.decisions.push({phase:1, choice:state.p1choice, gain:o.gain, capital:state.capital});
-  if(state.p1choice==='C') state.riskScore+=3;
-  else if(state.p1choice==='B') state.riskScore+=1;
-  updateCapital();
-  ['A','B','C'].forEach(x => document.getElementById('opt-1'+x.toLowerCase()).classList.add('locked'));
-  document.getElementById('btn-p1').style.display='none';
-  const r = document.getElementById('result-1');
-  r.classList.remove('hidden');
-  document.getElementById('r1-badge').textContent = state.p1choice==='A'?'Konservativ':state.p1choice==='B'?'Balanslaşdırılmış':'Aqressiv';
-  document.getElementById('r1-badge').style.cssText = `background:${state.p1choice==='A'?'var(--green2)':state.p1choice==='B'?'var(--amber2)':'var(--red2)'};color:${state.p1choice==='A'?'var(--green)':state.p1choice==='B'?'var(--amber)':'var(--red)'}`;
-  document.getElementById('r1-final').textContent = fmt(state.capital);
-  document.getElementById('r1-gain').innerHTML = `<span class="pos">+${fmt(o.gain)}</span>`;
-  document.getElementById('r1-pct').innerHTML = `<span class="pos">+${(o.gain/10000*100).toFixed(1)}%</span>`;
-  document.getElementById('r1-comment').textContent = o.comment;
-  r.scrollIntoView({behavior:'smooth',block:'nearest'});
+function setupSliders() {
+  var sliders = document.querySelectorAll('.asset-slider');
+  sliders.forEach(function(s) { s.addEventListener('input', onSliderInput); });
 }
 
-function selectP2(c) {
-  state.p2choice = c;
-  ['A','B','C'].forEach(x => {
-    document.getElementById('opt-2'+x.toLowerCase()).classList.toggle('selected', x===c);
-  });
-  document.getElementById('btn-p2').disabled = false;
-}
-
-function confirmP2() {
-  const o = P2_OUTCOMES[state.p2choice];
-  const delta = Math.round(state.capital * o.factor);
-  const before = state.capital;
-  state.capital += delta;
-  state.history.push(state.capital);
-  state.decisions.push({phase:2, choice:state.p2choice, gain:delta, capital:state.capital});
-  if(state.p2choice==='C') state.riskScore+=2;
-  else if(state.p2choice==='A') state.riskScore-=1;
-  updateCapital();
-  ['A','B','C'].forEach(x => document.getElementById('opt-2'+x.toLowerCase()).classList.add('locked'));
-  document.getElementById('btn-p2').style.display='none';
-  const r = document.getElementById('result-2');
-  r.classList.remove('hidden');
-  document.getElementById('r2-badge').textContent = o.impact;
-  document.getElementById('r2-badge').style.cssText = `background:var(--blue2);color:var(--blue)`;
-  document.getElementById('r2-before').textContent = fmt(before);
-  document.getElementById('r2-after').innerHTML = `<span class="${delta>=0?'pos':'neg'}">${fmt(state.capital)}</span>`;
-  document.getElementById('r2-delta').innerHTML = `<span class="${delta>=0?'pos':'neg'}">${delta>=0?'+':''}${fmt(delta)}</span>`;
-  document.getElementById('r2-impact').innerHTML = `<span style="color:var(--blue)">${o.impact}</span>`;
-  document.getElementById('r2-comment').textContent = o.comment;
-  r.scrollIntoView({behavior:'smooth',block:'nearest'});
-}
-
-function selectP3(c) {
-  state.p3choice = c;
-  ['A','B','C'].forEach(x => {
-    document.getElementById('opt-3'+x.toLowerCase()).classList.toggle('selected', x===c);
-  });
-  document.getElementById('btn-p3').disabled = false;
-}
-
-function confirmP3() {
-  const o = P3_OUTCOMES[state.p3choice];
-  const gain = Math.round(state.capital * o.gain * (state.p3choice==='B' ? 1 : 1));
-  const before = state.capital;
-  state.capital += gain;
-  state.history.push(state.capital);
-  state.decisions.push({phase:3, choice:state.p3choice, gain:gain, capital:state.capital});
-  if(state.p3choice==='B') state.riskScore+=3;
-  else if(state.p3choice==='C') state.riskScore+=1;
-  updateCapital();
-  ['A','B','C'].forEach(x => document.getElementById('opt-3'+x.toLowerCase()).classList.add('locked'));
-  document.getElementById('btn-p3').style.display='none';
-  const r = document.getElementById('result-3');
-  r.classList.remove('hidden');
-  const totalGain = state.capital - 10000;
-  document.getElementById('r3-badge').textContent = totalGain>0?'Mənfəətli':'Zərərli';
-  document.getElementById('r3-badge').style.cssText = `background:${totalGain>0?'var(--green2)':'var(--red2)'};color:${totalGain>0?'var(--green)':'var(--red)'}`;
-  document.getElementById('r3-final').textContent = fmt(state.capital);
-  document.getElementById('r3-gain').innerHTML = `<span class="${totalGain>=0?'pos':'neg'}">${totalGain>=0?'+':''}${fmt(totalGain)}</span>`;
-  document.getElementById('r3-pct').innerHTML = `<span class="${totalGain>=0?'pos':'neg'}">${((totalGain/10000)*100).toFixed(1)}%</span>`;
-  r.scrollIntoView({behavior:'smooth',block:'nearest'});
-}
-
-function goPhase(n) {
-  document.getElementById('phase-'+(n-1)).classList.add('hidden');
-  document.getElementById('phase-'+n).classList.remove('hidden');
-  document.getElementById('ps-'+(n-1)).classList.remove('active');
-  document.getElementById('ps-'+(n-1)).classList.add('done');
-  document.getElementById('ps-'+n).classList.add('active');
-  window.scrollTo({top:0,behavior:'smooth'});
-  if(n===4) initPhase4();
-}
-
-function initPhase4() {
-  // Chart
-  const labels = ['Başlanğıc','M1 Sonrası','M2 Sonrası','M3 Sonrası'];
-  const ctx = document.getElementById('portfolioChart').getContext('2d');
-  new Chart(ctx, {
-    type:'line',
-    data:{
-      labels,
-      datasets:[{
-        label:'Kapital (₼)',
-        data: state.history,
-        borderColor:'#f59e0b',
-        backgroundColor:'rgba(245,158,11,0.08)',
-        borderWidth:2.5,
-        pointBackgroundColor:'#f59e0b',
-        pointRadius:5,
-        tension:0.4,
-        fill:true
-      }]
-    },
-    options:{
-      responsive:true,
-      maintainAspectRatio:false,
-      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`₼${ctx.parsed.y.toLocaleString()}`}}},
-      scales:{
-        x:{ticks:{color:'#64748b'},grid:{color:'rgba(255,255,255,0.05)'}},
-        y:{ticks:{color:'#64748b',callback:v=>'₼'+v.toLocaleString()},grid:{color:'rgba(255,255,255,0.05)'}}
-      }
+function onSliderInput(e) {
+  var changed = e.target.dataset.asset;
+  var val = parseInt(e.target.value);
+  currentAlloc[changed] = val;
+  var others = ['crypto', 'stocks', 'deposits'].filter(function(a) { return a !== changed; });
+  var remainder = 100 - val;
+  var otherSum = others.reduce(function(s, a) { return s + currentAlloc[a]; }, 0);
+  if (otherSum === 0) {
+    currentAlloc[others[0]] = Math.floor(remainder / 2);
+    currentAlloc[others[1]] = remainder - Math.floor(remainder / 2);
+  } else {
+    var assigned = 0;
+    for (var i = 0; i < others.length - 1; i++) {
+      var share = Math.round((currentAlloc[others[i]] / otherSum) * remainder);
+      currentAlloc[others[i]] = share;
+      assigned += share;
     }
-  });
-
-  // Decision log
-  const dmap = {
-    1:{A:'Konservativ Depozit',B:'Balanslaşdırılmış Fond+Depozit',C:'Aqressiv Kripto+Fond'},
-    2:{A:'Zərəri Kəs (sat)',B:'Mövqeni Saxla',C:'Əlavə Al (dip-buy)'},
-    3:{A:'Daşınmaz Əmlak',B:'Startup İnvestisiyası',C:'Qızıl & Əmtəə'}
-  };
-  const pnames = {1:'İlk İnvestisiya',2:'Bazar Şoku',3:'Yeni Fürsət'};
-  const log = document.getElementById('dec-log-body');
-  log.innerHTML = state.decisions.map(d=>`
-    <div class="dec-item">
-      <div class="dec-phase">${d.phase}</div>
-      <div class="dec-body">
-        <div class="dec-action">${pnames[d.phase]}</div>
-        <div class="dec-detail">${dmap[d.phase][d.choice]}</div>
-      </div>
-      <div class="dec-outcome ${d.gain>=0?'pos':'neg'}">${d.gain>=0?'+':''}${fmt(d.gain)}</div>
-    </div>
-  `).join('');
-
-  // Risk profile
-  const rs = Math.min(10, Math.max(0, state.riskScore));
-  const profiles = [
-    {min:0,max:2,name:'Mühafizəkar İnvestor',ri:20,st:40,em:80},
-    {min:3,max:5,name:'Balanslaşdırılmış İnvestor',ri:50,st:65,em:60},
-    {min:6,max:8,name:'Aqressiv İnvestor',ri:80,st:70,em:40},
-    {min:9,max:10,name:'Spekulyativ Trader',ri:95,st:55,em:25}
-  ];
-  const prof = profiles.find(p=>rs>=p.min&&rs<=p.max)||profiles[1];
-  document.getElementById('risk-profile-name').textContent = prof.name;
-  document.getElementById('s-risk').textContent = prof.ri+'%';
-  document.getElementById('s-strat').textContent = prof.st+'%';
-  document.getElementById('s-emot').textContent = prof.em+'%';
-  setTimeout(()=>{
-    document.getElementById('bar-risk').style.width=prof.ri+'%';
-    document.getElementById('bar-strat').style.width=prof.st+'%';
-    document.getElementById('bar-emot').style.width=prof.em+'%';
-  },300);
-
-  // Performance summary
-  const totalGain = state.capital - 10000;
-  const roi = ((totalGain/10000)*100).toFixed(1);
-  const perf = document.getElementById('perf-summary');
-  perf.innerHTML = `
-    <div class="result-item"><div class="result-item-label">BAŞLANĞIC KAPİTAL</div><div class="result-item-val">₼10,000</div></div>
-    <div class="result-item"><div class="result-item-label">YEKUN KAPİTAL</div><div class="result-item-val ${totalGain>=0?'pos':'neg'}">${fmt(state.capital)}</div></div>
-    <div class="result-item"><div class="result-item-label">ÜMUMİ ROI</div><div class="result-item-val ${totalGain>=0?'pos':'neg'}">${totalGain>=0?'+':''}${roi}%</div></div>
-    <div class="result-item"><div class="result-item-label">RİSK PUANI</div><div class="result-item-val" style="color:var(--amber)">${rs}/10</div></div>
-  `;
-
-  callAI(prof.name, roi);
+    currentAlloc[others[others.length - 1]] = remainder - assigned;
+  }
+  others.forEach(function(a) { currentAlloc[a] = Math.max(0, Math.min(100, currentAlloc[a])); });
+  updateSliderDisplays();
 }
 
-async function callAI(profileName, roi) {
-  const d = state.decisions;
-  const dmap = {
-    1:{A:'Konservativ Depozit',B:'Balanslaşdırılmış Fond+Depozit',C:'Aqressiv Kripto+Fond'},
-    2:{A:'Zərəri Kəs',B:'Mövqeni Saxla',C:'Əlavə Al'},
-    3:{A:'Daşınmaz Əmlak',B:'Startup',C:'Qızıl'}
+function updateSliderDisplays() {
+  ['crypto', 'stocks', 'deposits'].forEach(function(asset) {
+    var slider = document.getElementById(asset + 'Slider');
+    var valEl = document.getElementById(asset + 'Val');
+    if (slider) slider.value = currentAlloc[asset];
+    if (valEl) valEl.textContent = currentAlloc[asset] + '%';
+  });
+  var sum = currentAlloc.crypto + currentAlloc.stocks + currentAlloc.deposits;
+  var sumEl = document.getElementById('allocSumVal');
+  if (sumEl) {
+    sumEl.textContent = sum;
+    sumEl.parentElement.className = 'alloc-sum' + (sum !== 100 ? ' error' : '');
+  }
+  updateExpectedReturn();
+}
+
+function updateExpectedReturn() {
+  var el = document.getElementById('expectedReturn');
+  if (!el) return;
+  var round = GS.currentRound;
+  var base = getFinalReturns(round);
+  var c = currentAlloc.crypto / 100;
+  var s = currentAlloc.stocks / 100;
+  var d = currentAlloc.deposits / 100;
+  var expected = c * base.crypto + s * base.stocks + d * base.deposits;
+  var low = expected - 0.05;
+  var high = expected + 0.05;
+  var sign = expected >= 0 ? '+' : '';
+  el.textContent = 'Gözlənilən Gəlir: ' + fmtPct(low) + ' ~ ' + fmtPct(high) +
+    ' (təxmini: ' + sign + (expected * 100).toFixed(1) + '%)';
+  el.style.color = expected >= 0 ? 'var(--green)' : 'var(--red)';
+}
+
+function confirmRound() {
+  var sum = currentAlloc.crypto + currentAlloc.stocks + currentAlloc.deposits;
+  if (Math.abs(sum - 100) > 1) {
+    alert('Portfolio bölgüsü 100% olmalıdır!');
+    return;
+  }
+  var alloc = {
+    crypto: currentAlloc.crypto,
+    stocks: currentAlloc.stocks,
+    deposits: 100 - currentAlloc.crypto - currentAlloc.stocks
   };
-  const summary = d.map(x=>`Mərhələ ${x.phase}: ${dmap[x.phase][x.choice]} → ${x.gain>=0?'+':''}₼${Math.abs(x.gain)}`).join('\n');
+  var btn = document.getElementById('confirmBtn');
+  if (btn) btn.disabled = true;
+  processRound(GS, alloc);
+  render();
+}
 
-  const prompt = `Sən FinSim platformasının AI maliyyə analitiksən. İstifadəçi 3 mərhələdən ibarət maliyyə simulyasiyasını tamamladı.
+function renderResultScreen() {
+  var lr = GS.lastResult;
+  var result = lr.result;
+  var newPerks = lr.newPerks;
+  var newAchievements = lr.newAchievements;
+  var questResult = lr.questResult;
 
-İstifadəçinin qərarları:
-${summary}
+  var questNotifs = questResult.newlyCompleted.map(function(q) {
+    return '<div class="notif quest-notif">📋 Tapşırıq tamamlandı: <strong>' + q.title + '</strong> (+' + q.reward.xp + ' XP)</div>';
+  }).join('');
 
-Başlanğıc kapital: ₼10,000
-Yekun kapital: ₼${state.capital.toLocaleString()}
-Ümumi ROI: ${roi}%
-Risk profili: ${profileName}
+  var nextRound = GS.currentRound;
+  var isGameOver = GS.gameOver;
+  var nextBtn = isGameOver
+    ? '<button class="btn-primary" onclick="showFinalDashboard()">🏆 Nəticələrə Bax</button>'
+    : '<button class="btn-primary" onclick="proceedToNextRound()">➡️ Növbəti Raund (' + nextRound + ')</button>';
 
-Azərbaycan dilində, 4-5 cümlə ilə istifadəçiyə fərdi maliyyə analizi yaz. Struktur:
-1. Risk profili haqqında konkret qiymətləndirmə
-2. Ən güclü qərarını qeyd et
-3. Potensial zəifliyi (lazımsa)
-4. Real həyat üçün 2 konkret tövsiyə
+  var html = '<div class="game-header">' +
+    '<div class="game-logo">FinQuest</div>' +
+    '<div class="header-right">' +
+    '<div class="capital-badge">' + fmtCurrency(GS.capital) + '</div>' +
+    '<button class="header-btn" onclick="openSkillTree()">🔑 Perklər</button>' +
+    '<button class="header-btn" onclick="openQuests()">📋 Tapşırıqlar</button>' +
+    '</div></div>' +
+    renderXPBar(GS.xp) +
+    renderRoundResult(result, newPerks, newAchievements) +
+    questNotifs +
+    (GS.metrics ? renderMetricsPanel(GS.metrics, GS.capital, GS.initialCapital) : '') +
+    nextBtn;
 
-Ton: peşəkar amma dostcasına. Rəqəmlərlə dəstəklə.`;
+  document.getElementById('app').innerHTML = html;
+}
 
-  try {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({
-        model:'claude-sonnet-4-20250514',
-        max_tokens:1000,
-        messages:[{role:'user',content:prompt}]
-      })
-    });
-    const data = await res.json();
-    const text = data.content?.find(c=>c.type==='text')?.text || 'Analiz yüklənə bilmədi.';
-    document.getElementById('ai-output').innerHTML = `<div class="ai-content">${text}</div>`;
-  } catch(e) {
-    document.getElementById('ai-output').innerHTML = `<div class="ai-content" style="color:var(--muted)">AI analiz müvəqqəti əlçatan deyil. Lakin sənin nəticən aydındır: ${profileName} kimi ${roi}% ROI əldə etdin.</div>`;
+function proceedToNextRound() {
+  GS.showResult = false;
+  GS.lastResult = null;
+  saveGameState(GS);
+  render();
+}
+
+function showFinalDashboard() {
+  GS.showResult = false;
+  GS.lastResult = null;
+  saveGameState(GS);
+  renderFinalScreen();
+}
+
+function renderFinalScreen() {
+  var html = '<div class="game-header">' +
+    '<div class="game-logo">FinQuest</div>' +
+    '<div class="header-right">' +
+    '<div class="capital-badge">' + fmtCurrency(GS.capital) + '</div>' +
+    '</div></div>' +
+    renderFinalDashboard(GS);
+  document.getElementById('app').innerHTML = html;
+  setTimeout(function() { drawFinalChart(GS.capitalHistory); }, 50);
+}
+
+function enterFounderMode() {
+  GS.founder.active = true;
+  GS.founder.round = GS.currentRound;
+  // monthlyRevenue and burnRate are already set in initFounder defaults
+  saveGameState(GS);
+  render();
+}
+
+function makeFounderDecision(decisionId, optionId) {
+  applyFounderDecision(decisionId, optionId, GS.founder, GS);
+  saveGameState(GS);
+  render();
+}
+
+function activateMarketTiming() {
+  GS.skipNextNegative = true;
+  saveGameState(GS);
+  var btn = document.querySelector('.skip-perk-btn');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = '\u26A1 Bazar Zamanlama aktiv edildi';
+    btn.style.opacity = '0.6';
+  }
+}
+
+function openSkillTree() {
+  document.getElementById('modalTitle').textContent = '🔑 Bacarıq Ağacı';
+  document.getElementById('modalBody').innerHTML = renderSkillTree(GS.xp, GS.unlockedPerks);
+  document.getElementById('modal-overlay').classList.remove('hidden');
+}
+
+function openQuests() {
+  var completed = loadQuestState();
+  document.getElementById('modalTitle').textContent = '📋 Gündəlik Tapşırıqlar';
+  document.getElementById('modalBody').innerHTML = renderQuests(completed);
+  document.getElementById('modal-overlay').classList.remove('hidden');
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.add('hidden');
+}
+
+function confirmReset() {
+  if (confirm('Oyunu sıfırlamaq istəyirsiniz? Bütün tərəqqi silinəcək.')) {
+    GS = resetGameState();
+    currentAlloc = {crypto: 34, stocks: 33, deposits: 33};
+    render();
   }
 }
 
 function restartGame() {
-  state.capital = 10000;
-  state.startCapital = 10000;
-  state.phase = 1;
-  state.p1choice = null;
-  state.p2choice = null;
-  state.p3choice = null;
-  state.history = [10000];
-  state.riskScore = 0;
-  state.decisions = [];
-  updateCapital();
-  document.getElementById('capital-change').innerHTML = '';
-  for(let i=1;i<=4;i++){
-    document.getElementById('phase-'+i).classList.toggle('hidden',i!==1);
-    document.getElementById('ps-'+i).classList.remove('active','done');
-  }
-  document.getElementById('ps-1').classList.add('active');
-  ['1a','1b','1c'].forEach(x=>{
-    const el=document.getElementById('opt-'+x);
-    el.classList.remove('selected','locked');
-  });
-  document.getElementById('btn-p1').disabled=true;
-  document.getElementById('btn-p1').style.display='';
-  document.getElementById('result-1').classList.add('hidden');
-  ['A','B','C'].forEach(x=>{
-    ['2','3'].forEach(p=>{
-      const id='opt-'+p+x.toLowerCase();
-      const el=document.getElementById(id);
-      if(el){el.classList.remove('selected','locked');}
-    });
-  });
-  ['btn-p2','btn-p3'].forEach(id=>{
-    const el=document.getElementById(id);
-    if(el){el.disabled=true;el.style.display='';}
-  });
-  ['result-2','result-3'].forEach(id=>{
-    const el=document.getElementById(id);
-    if(el)el.classList.add('hidden');
-  });
-  window.scrollTo({top:0,behavior:'smooth'});
+  GS = resetGameState();
+  currentAlloc = {crypto: 34, stocks: 33, deposits: 33};
+  render();
 }
 
-function shareResult() {
-  const text = `FinSim Simulyasiyam tamamlandı!\n₼10,000 → ${fmt(state.capital)}\nROI: ${pct(state.capital)}\n#FinSim #TEKNOFEST2026`;
-  if(navigator.share){navigator.share({text});}
-  else{navigator.clipboard.writeText(text).then(()=>alert('Nəticə kopyalandı!'));}
-}
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeModal();
+});
 
-updateCapital();
+init();
 </script>
+
 </body>
 </html>
