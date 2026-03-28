@@ -1,4 +1,6 @@
 // Founder Mode mechanics
+// Note: seededRandom() and BASE_SEED are defined in metrics.js, which is
+// loaded before this file in index.html, making them available globally.
 
 const FOUNDER_DECISIONS = [
   {
@@ -9,14 +11,14 @@ const FOUNDER_DECISIONS = [
       {
         id: 'hire_more',
         label: 'Daha çox işə götür',
-        desc: 'Burn +₼2,000/raund, Gəlir +30%',
-        effect: (f) => { f.burnRate += 2000; f.monthlyRevenue *= 1.3; f.employees += 3; }
+        desc: 'Burn +₼400/raund, Gəlir +30%',
+        effect: (f) => { f.burnRate += 400; f.monthlyRevenue *= 1.3; f.employees += 3; }
       },
       {
         id: 'cut_costs',
         label: 'Xərcləri azalt',
-        desc: 'Burn -₼1,000/raund, Gəlir -10%',
-        effect: (f) => { f.burnRate -= 1000; f.monthlyRevenue *= 0.9; f.employees -= 1; }
+        desc: 'Burn -₼200/raund, Gəlir -10%',
+        effect: (f) => { f.burnRate -= 200; f.monthlyRevenue *= 0.9; f.employees -= 1; }
       }
     ]
   },
@@ -28,8 +30,8 @@ const FOUNDER_DECISIONS = [
       {
         id: 'aggressive',
         label: 'Aqressiv böyümə',
-        desc: 'Gəlir x2, Burn +₼3,000/raund',
-        effect: (f) => { f.monthlyRevenue *= 2; f.burnRate += 3000; }
+        desc: 'Gəlir x2, Burn +₼600/raund',
+        effect: (f) => { f.monthlyRevenue *= 2; f.burnRate += 600; }
       },
       {
         id: 'organic',
@@ -76,8 +78,8 @@ function initFounder() {
   return {
     active: false,
     round: 0,
-    burnRate: 5000,
-    monthlyRevenue: 0,
+    burnRate: 800,        // ₼800/round — modest early burn
+    monthlyRevenue: 500,  // ₼500/round starting revenue
     employees: 5,
     phase: 'seed',
     exitPath: null,
@@ -86,20 +88,18 @@ function initFounder() {
   };
 }
 
-// Apply founder mode effects for a round
-function applyFounderRound(founder, gameState) {
-  if (!founder.active || founder.phase === 'exit') return;
-
-  if (founder.monthlyRevenue === 0 && founder.round > 0) {
-    founder.monthlyRevenue = 2000;
-  }
+// Apply founder mode effects for a round.
+// Returns the net capital flow (revenue - burn) to be added by the caller.
+function applyFounderRound(founder, currentRound) {
+  if (!founder.active || founder.phase === 'exit') return 0;
 
   const net = founder.monthlyRevenue - founder.burnRate;
-  gameState.capital += net;
 
-  const roundsInFounder = gameState.currentRound - founder.round;
+  const roundsInFounder = currentRound - founder.round;
   if (roundsInFounder >= 6 && founder.phase === 'seed') founder.phase = 'growth';
   else if (roundsInFounder >= 10 && founder.phase === 'growth') founder.phase = 'scale';
+
+  return net;
 }
 
 // Get current founder decision (offered every 2 rounds)

@@ -102,11 +102,13 @@ function processRound(gameState, allocation) {
   // Calculate capital change
   const grossReturn = gameState.capital * portfolioReturn;
   const netReturn = grossReturn - fee;
-  const newCapital = gameState.capital + netReturn;
+  let newCapital = gameState.capital + netReturn;
 
-  // Founder mode effects
+  // Founder mode effects: apply burn/revenue adjustments directly to newCapital
+  let founderNetFlow = 0;
   if (gameState.founder && gameState.founder.active) {
-    applyFounderRound(gameState.founder, { capital: newCapital, currentRound: round });
+    founderNetFlow = applyFounderRound(gameState.founder, gameState.currentRound);
+    newCapital += founderNetFlow;
   }
 
   // Build round result
@@ -117,7 +119,7 @@ function processRound(gameState, allocation) {
     portfolioReturn,
     grossReturn,
     fee,
-    netReturn,
+    netReturn: netReturn + founderNetFlow,
     capitalBefore: gameState.capital,
     capitalAfter: newCapital,
     assetReturns: getFinalReturns(round)

@@ -334,7 +334,9 @@ function updateExpectedReturn() {
   var low = expected - 0.05;
   var high = expected + 0.05;
   var sign = expected >= 0 ? '+' : '';
-  el.textContent = 'Gözlənilən Gəlir: ' + fmtPct(low) + ' ~ ' + fmtPct(high) + ' (təxmini: ' + sign + (expected * 100).toFixed(1) + '%)';  el.style.color = expected >= 0 ? 'var(--green)' : 'var(--red)';
+  el.textContent = 'Gözlənilən Gəlir: ' + fmtPct(low) + ' ~ ' + fmtPct(high) +
+    ' (təxmini: ' + sign + (expected * 100).toFixed(1) + '%)';
+  el.style.color = expected >= 0 ? 'var(--green)' : 'var(--red)';
 }
 
 function confirmRound() {
@@ -415,7 +417,7 @@ function renderFinalScreen() {
 function enterFounderMode() {
   GS.founder.active = true;
   GS.founder.round = GS.currentRound;
-  GS.founder.monthlyRevenue = 2000;
+  // monthlyRevenue and burnRate are already set in initFounder defaults
   saveGameState(GS);
   render();
 }

@@ -10,7 +10,7 @@ FinQuest is a 24-round financial simulation game built with vanilla HTML, CSS, a
 - **Skill Tree**: 5 unlockable perks earned via XP (Insider Info, Tax Shield, Lower Fees, Risk Analytics, Market Timing)
 - **Daily Quests**: 5 quests with XP and badge rewards, reset daily
 - **12 Achievements**: Unlockable badges persisted in localStorage
-- **Founder Mode**: Optional startup simulation with hiring, scaling, and M&A/IPO exit decisions
+- **Founder Mode**: Optional startup simulation with hiring, scaling, and M&A/IPO exit decisions. Default burn rate ₼800/round, seed revenue ₼500/round.
 - **Financial Metrics**: NPV, Sharpe Ratio, CAGR, Volatility calculated in real time
 - **Financial IQ Score**: 0–1000 score with Bronze/Silver/Gold/Platinum tiers at game end
 - **Capital Chart**: Chart.js line chart of portfolio history on final screen
